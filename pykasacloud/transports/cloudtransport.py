@@ -1,13 +1,13 @@
 """Kasa Cloud API module for PyKasaCloud."""
 
+import json
+import uuid
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
-import json
 from typing import TYPE_CHECKING, Any, TypedDict, cast
-import uuid
 
-from aiohttp import ClientSession
 import anyio
+from aiohttp import ClientSession
 from kasa import (
     AuthenticationError,
     BaseTransport,
@@ -17,7 +17,8 @@ from kasa import (
 )
 from kasa.exceptions import _RetryableError
 from kasa.httpclient import HttpClient
-from kasa.json import dumps as json_dumps, loads as json_loads
+from kasa.json import dumps as json_dumps
+from kasa.json import loads as json_loads
 from yarl import URL
 
 from pykasacloud.const import (
@@ -33,6 +34,7 @@ from pykasacloud.exceptions import CloudErrorCode, KasaCloudError
 
 # _LOGGER = logging.getLogger(__name__)
 
+COMMON_HEADERS = {"User-Agent": USERAGENT}
 
 @dataclass
 class Token(TypedDict):
@@ -46,8 +48,6 @@ class Token(TypedDict):
 
 class CloudTransport(BaseTransport):
     """CloudTransport."""
-
-    COMMON_HEADERS = {"User-Agent": USERAGENT}
 
     _token: Token
     _token_storage_file: str | None
@@ -85,11 +85,11 @@ class CloudTransport(BaseTransport):
                     )
                 # Try and load from file cache
                 try:
-                    async with await anyio.open_file(
+                    f = await anyio.open_file(
                         token_storage_file, "r", encoding="utf-8"
-                    ) as f:
-                        self._token = Token(**json.loads(await f.read()))
-                        await f.aclose()
+                    ) 
+                    self._token = Token(**json.loads(await f.read()))
+                    await f.aclose()
 
                 except FileNotFoundError as ex:
                     raise AuthenticationError(
@@ -132,10 +132,11 @@ class CloudTransport(BaseTransport):
 
     async def _cache_tokens(self) -> None:
         if self._token_storage_file:
-            async with await anyio.open_file(
+            f = await anyio.open_file(
                 self._token_storage_file, "w", encoding="utf-8"
-            ) as f:
-                await f.write(json.dump(self._token, ensure_ascii=False, indent=4))
+            )
+            await f.write(json.dumps(self._token, ensure_ascii=False, indent=4))
+            await f.aclose()
         if self._token_update_callback:
             await self._token_update_callback(self._token)
 
@@ -198,7 +199,7 @@ class CloudTransport(BaseTransport):
             url = self._url
 
         status_code, resp_dict = await self._http_client.post(
-            url=url, json=payload, headers=self.COMMON_HEADERS
+            url=url, json=payload, headers=COMMON_HEADERS
         )
 
         if status_code != 200:
