@@ -135,8 +135,7 @@ class CloudTransport(BaseTransport):
             async with await anyio.open_file(
                 self._token_storage_file, "w", encoding="utf-8"
             ) as f:
-                json.dump(self._token, f, ensure_ascii=False, indent=4)
-                await f.aclose()
+                await f.write(json.dump(self._token, ensure_ascii=False, indent=4))
         if self._token_update_callback:
             await self._token_update_callback(self._token)
 
