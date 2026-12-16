@@ -18,7 +18,7 @@ classifiers=[
     "Topic :: Home Automation",
 ]
 dependencies = [
-  "python-kasa==0.10.2"
+  "python-kasa>=0.10.2"
 ]
 
 [project.urls]
