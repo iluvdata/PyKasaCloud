@@ -1,3 +1,3 @@
 """Library version."""
 
-VERSION = "2026.12.0.post1"
+VERSION = "2026.12.1"
